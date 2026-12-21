@@ -407,6 +407,7 @@
         palette: "emerald",
         customAccent: "",
         fal: null,
+        hideText: false,
       };
 
       // ── کمک‌های رنگ ────────────────────────────────────────────────
@@ -714,9 +715,9 @@
         var padY = 40;
         var labelSpace = 30;
 
-        var sizes = [
-          [56, 34], [52, 32], [48, 30], [46, 28], [44, 26], [40, 24],
-        ];
+        var sizes = state.hideText
+          ? [[56, 0], [52, 0], [48, 0], [46, 0], [44, 0], [40, 0]]
+          : [[56, 34], [52, 32], [48, 30], [46, 28], [44, 26], [40, 24]];
 
         var best = null;
         var fit = false;
@@ -730,12 +731,19 @@
           var vLH = Math.round(vs * 1.95);
           var verseH = (v1.length + v2.length) * vLH + Math.round(vs * 0.22);
 
-          font(400, ts, UI_FONT);
-          var tl = wrap(fal.text, innerW);
-          var tLH = Math.round(ts * 1.95);
-          var panelH = tl.length * tLH + padY * 2;
+          var tl = [];
+          var tLH = 0;
+          var panelH = 0;
+          if (!state.hideText) {
+            font(400, ts, UI_FONT);
+            tl = wrap(fal.text, innerW);
+            tLH = Math.round(ts * 1.95);
+            panelH = tl.length * tLH + padY * 2;
+          }
 
-          var total = verseH + verseGap + panelH + labelSpace;
+          var total = state.hideText
+            ? verseH
+            : verseH + verseGap + panelH + labelSpace;
           best = {
             vs: vs, ts: ts, v1: v1, v2: v2, tl: tl,
             vLH: vLH, tLH: tLH, verseH: verseH, panelH: panelH,
@@ -775,6 +783,8 @@
           y += L.vLH;
         }
         ctx.restore();
+
+        if (state.hideText) return;
 
         y += L.verseGap;
 
@@ -892,6 +902,15 @@
         }
       }
 
+      function parseHide() {
+        try {
+          var p = new URLSearchParams(window.location.search);
+          return p.get("hide") === "1" || p.get("hide") === "true" || p.get("text") === "0";
+        } catch (e) {
+          return false;
+        }
+      }
+
       function findFal(n) {
         for (var i = 0; i < FALES.length; i++) {
           if (FALES[i].n === n) return FALES[i];
@@ -910,6 +929,8 @@
         try {
           var url = new URL(window.location.href);
           url.searchParams.set("g", String(n));
+          if (state.hideText) url.searchParams.set("hide", "1");
+          else url.searchParams.delete("hide");
           window.history.replaceState(null, "", url.toString());
         } catch (e) {}
       }
@@ -1003,6 +1024,7 @@
       // ── راه‌اندازی ────────────────────────────────────────────────
       loadTheme();
 
+      state.hideText = parseHide();
       var requested = parseG();
       state.fal = (requested !== null ? findFal(requested) : null) || pickRandom(null);
       updateControls();
